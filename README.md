@@ -25,11 +25,23 @@ Each week I will summarize my milestone activity and progress by writing a stand
 
 ### Week 1
 
-Replace this paragraph with your stand up for this week. Use the prompts above to summarize your most recent milestone activity and work.
+⚙️ Overview - I added the Ship and Board classes.
+<br>
+🌵 Challenges - I really struggled to come up with an app I wanted to work on.
+<br>
+🏆 Accomplishments - I decided to work on a classic board game, and started on the application.
+<br>
+🔮 Next Steps - I want to implement a main menu loop and a working two-player mode.
 
 ### Week 2
 
-My next stand up will go here...
+⚙️ Overview - I added the Main Menu function and implemented the two-player hot-seat game mode.
+<br>
+🌵 Challenges - I ran into an issue where placed ships were marked as invalid targets, but resolved this through reserving the space so the vector did not reallocate those coordinates.
+<br>
+🏆 Accomplishments - Properly looping through the ship placement took some work in navigating vectors, and I'm glad I got it to work properly.
+<br>
+🔮 Next Steps - I want to add an AI opponent for single-player games.
 
 ### Week 3
 
