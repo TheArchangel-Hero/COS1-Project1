@@ -1,30 +1,11 @@
 # 🚀 Welcome to Project & Portfolio!
 
-This repository will be used to keep track of research and development conducted in this class. Follow the instructions below to get started.
-cos
-### Getting Started
-
-**1.** Review the [About](./docs/01_about/README.md) README and all of the links it provides.
-
-**2.** Review the documentation and [Getting Started](./docs/02_getting_started/README.md) steps in this repository's docs folder.
-
-**3.** Attend the first Live Lecture to see a live setup demo. If you are unable to attend, make sure to watch the archive.
-
-### Next Steps...
-
-After completing the above steps, feel free to begin updating this readme where indicated below. Remember to update this document each week to receive proper credit for the weekly Milestone assignment.
-
-<br>
-
-> ❗️ &nbsp; Now that you have read to this point, go ahead and delete this sentence and everything above it.
-
-<br>
 
 # Project & Portfolio 1
 
-### Student First & Last Name
+### Connor Ethridge
 
-Hello my name is [enter name]. I am a student from [where are you from?]. The purpose of this repository is to practice development using version control. This work will help me begin to build a portfolio of skills and accomplishment that can be shared in the future.
+Hello my name is [Connor Ethridge]. I am a student from [Baton Rouge, LA]. The purpose of this repository is to practice development using version control. This work will help me begin to build a portfolio of skills and accomplishment that can be shared in the future.
 
 <br>
 
@@ -44,11 +25,23 @@ Each week I will summarize my milestone activity and progress by writing a stand
 
 ### Week 1
 
-Replace this paragraph with your stand up for this week. Use the prompts above to summarize your most recent milestone activity and work.
+⚙️ Overview - I added the Ship and Board classes.
+<br>
+🌵 Challenges - I really struggled to come up with an app I wanted to work on.
+<br>
+🏆 Accomplishments - I decided to work on a classic board game, and started on the application.
+<br>
+🔮 Next Steps - I want to implement a main menu loop and a working two-player mode.
 
 ### Week 2
 
-My next stand up will go here...
+⚙️ Overview - I added the Main Menu function and implemented the two-player hot-seat game mode.
+<br>
+🌵 Challenges - I ran into an issue where placed ships were marked as invalid targets, but resolved this through reserving the space so the vector did not reallocate those coordinates.
+<br>
+🏆 Accomplishments - Properly looping through the ship placement took some work in navigating vectors, and I'm glad I got it to work properly.
+<br>
+🔮 Next Steps - I want to add an AI opponent for single-player games.
 
 ### Week 3
 

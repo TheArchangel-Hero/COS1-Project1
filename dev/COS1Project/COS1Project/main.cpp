@@ -1,0 +1,238 @@
+#include <iostream>
+#include <limits>
+#include "Board.h"
+#include "Ship.h"
+#include <vector>
+#include <string>
+
+// Clear Input function
+    // To ensure leftover input doesn't carry over
+void clearInput() {
+    std::cin.clear();
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+}
+
+// Show Menu function
+    // Will show main menu and return user's choice
+int showMenu() {
+    int choice = 0;
+
+    std::cout << "\n========== A GAME OF NAVAL COMBAT ==========\n";
+    std::cout << "1. Play vs Computer\n";
+    std::cout << "2. Two Player (hot-seat)\n";
+    std::cout << "3. Quit\n";
+    std::cout << "Enter choice: ";
+
+    std::cin >> choice;
+
+    // If clause to handle invalid input
+    if (std::cin.fail()) {
+        clearInput();
+        return 0;
+    }
+    clearInput();
+    return choice;
+}
+
+// Ship Setup
+struct ShipInfo {
+    std::string name;
+    int length;
+};
+
+const std::vector<ShipInfo> SHIP_TYPES = {
+    { "Carrier",    5 },
+    { "Battleship", 4 },
+    { "Cruiser",    3 },
+    { "Submarine",  3 },
+    { "Destroyer",  2 }
+};
+
+// Pause function
+    // Waits on an enter input so each player can keep their boards hidden
+void waitForEnter(const std::string& message = "Press Enter to continue...") {
+    std::cout << message;
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+}
+
+// Clear Screen function
+    // Moves lines down far enough that the previous console should be clear
+    // Technically, players could cheat by scrolling back up in console window
+void clearScreen() {
+    std::cout << "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n";
+}
+
+// Place Ships function
+void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::string& playerName) {
+    ships.reserve(SHIP_TYPES.size());
+
+    std::cout << "\n=== " << playerName << " - Place your ships ===\n";
+
+    // Iterate through for each ship type once
+    for (size_t i = 0; i < SHIP_TYPES.size(); ++i) {
+        const auto& info = SHIP_TYPES[i];
+        ships.emplace_back(info.name, info.length);
+
+        bool placed = false;
+        while (!placed) {
+            board.display(true);
+
+            std::cout << "\nPlacing " << info.name << " (length " << info.length << ")\n";
+            std::cout << "Enter start row (0-9): ";
+            int row;
+            std::cin >> row;
+
+            std::cout << "Enter start col (0-9): ";
+            int col;
+            std::cin >> col;
+
+            // Option for horizontal or vertical placement
+            std::cout << "Horizontal? (1 = yes, 0 = no): ";
+            int horiz;
+            std::cin >> horiz;
+
+            clearInput();
+
+            // Safety net
+            if (std::cin.fail() || row < 0 || row > 9 || col < 0 || col > 9) {
+                std::cout << "Invalid input. Try again.\n";
+                clearInput();
+                continue;
+            }
+
+            placed = board.placeShip(ships.back(), row, col, horiz == 1);
+            // Invalid placement error check
+            if (!placed) {
+                std::cout << "Cannot place there (out of bounds or overlap). Try again.\n";
+            }
+        }
+    }
+    std::cout << "\n" << playerName << " ships placed!\n";
+    board.display(true);
+    waitForEnter();
+}
+
+// Turn function
+    // Usable for both players
+bool takeTurn(Board& enemyBoard, const std::string& playerName) {
+    clearScreen();
+    std::cout << "=== " << playerName << "'s turn ===\n";
+    std::cout << "Enemy board:\n";
+    enemyBoard.display(false);
+
+    int row, col;
+    bool validShot = false;
+
+    // Input target coordinates
+    while (!validShot) {
+        std::cout << "\nEnter row to shoot (0-9): ";
+        std::cin >> row;
+        std::cout << "Enter col to shoot (0-9): ";
+        std::cin >> col;
+        clearInput();
+
+        // Safety net
+        if (std::cin.fail() || row < 0 || row > 9 || col < 0 || col > 9) {
+            std::cout << "Invalid coordinates. Try again.\n";
+            clearInput();
+            continue;
+        }
+
+        std::string result = enemyBoard.receiveShot(row, col);
+
+        // Check to see if coordinates have been targeted already or outside of bounds
+        if (result == "invalid") {
+            std::cout << "Already shot there or invalid. Try again.\n";
+        }
+        else {
+            validShot = true;
+            std::cout << "Result: " << result << "!\n";
+            enemyBoard.display(false);
+
+            if (result == "sunk") {
+                std::cout << "You sunk a ship!\n";
+            }
+        }
+    }
+
+    waitForEnter("Press Enter to end your turn...");
+    return enemyBoard.allShipsSunk();
+}
+
+// Play versus Computer function
+    // Placeholder
+void playVsComputer() {
+    std::cout << "\nStarting game vs Computer...\n";
+    std::cout << "(Game loop not implemented yet)\n";
+}
+
+// Play Two-Player function (hot-seat)
+void playTwoPlayer() {
+    std::cout << "\nStarting two-player game...\n";
+    Board board1, board2;
+    std::vector<Ship> ships1, ships2;
+
+    // Place ships for player 1
+    clearScreen();
+    placeShipsForPlayer(board1, ships1, "Player 1");
+
+    // Place ships for player 2
+    clearScreen();
+    placeShipsForPlayer(board2, ships2, "Player 2");
+
+    bool player1Turn = true;
+    bool gameOver = false;
+
+    while (!gameOver) {
+        // Player 1 turn
+        if (player1Turn) {
+            gameOver = takeTurn(board2, "Player 1");
+            if (gameOver) {
+                std::cout << "\n*** Player 1 wins! ***\n";
+            }
+        }
+        // Player 2 turn
+        else {
+            gameOver = takeTurn(board1, "Player 2");
+            if (gameOver) {
+                std::cout << "\n*** Player 2 wins! ***\n";
+            }
+        }
+        player1Turn = !player1Turn;
+    }
+
+    std::cout << "\nFinal boards:\n";
+    std::cout << "Player 1:\n";
+    board1.display(true);
+    std::cout << "\nPlayer 2:\n";
+    board2.display(true);
+
+    waitForEnter("\nPress Enter to return to menu...");
+}
+
+int main()
+{
+    bool running = true;
+
+    while (running) {
+        int choice = showMenu();
+
+        switch (choice) {
+        case 1:
+            playVsComputer();
+            break;
+        case 2:
+            playTwoPlayer();
+            break;
+        case 3:
+            std::cout << "\nThanks for playing!\n";
+            running = false;
+            break;
+        default:
+            std::cout << "\nInvalid choice. Please enter 1, 2, or 3.\n";
+            break;
+        }
+    }
+
+    return 0;
+}
