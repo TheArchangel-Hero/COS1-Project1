@@ -45,7 +45,13 @@ Each week I will summarize my milestone activity and progress by writing a stand
 
 ### Week 3
 
-Stay tuned, this stand up is coming soon...
+⚙️ Overview - I added random placement of ships for both players and AI, then added a simple AI opponent to allow for Player versus Computer mode. I also changed input validation to follow the try/catch method.
+<br>
+🌵 Challenges - It was difficult to get the try/catch method to work properly, as my first iteration completely ignored the initial input as well as allowed for trailing characters. I did manage to get it to work eventually.
+<br>
+🏆 Accomplishments - The game is now fully functioning for both Player versus Computer and Player versus Player modes.
+<br>
+🔮 Next Steps - The only possible thing I might add is difficulty levels to the AI. Currently it just randomly targets, but I might try to figure out how to get it to hunt nearby after a successful hit.
 
 ### Week 4
 

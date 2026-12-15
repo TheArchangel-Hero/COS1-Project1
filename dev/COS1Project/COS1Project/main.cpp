@@ -4,12 +4,41 @@
 #include "Ship.h"
 #include <vector>
 #include <string>
+#include <random>
+#include <sstream>
 
 // Clear Input function
     // To ensure leftover input doesn't carry over
 void clearInput() {
     std::cin.clear();
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+}
+
+// Read Integer function
+    // Forces inputs to be exactly integers, as opposed to dropping trailing characters
+bool readInt(int& value) {
+    try {
+        std::cin >> value;
+
+        // Look at the next character
+        char next = std::cin.peek();
+
+        // Returns true only if the next character is newline
+        if (next == '\n') {
+            std::cin.ignore();
+            return true;
+        }
+
+        // Returns false if extra characters are present in input
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        return false;
+    }
+    catch (const std::ios_base::failure&) {
+        // Non-numeric input
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        return false;
+    }
 }
 
 // Show Menu function
@@ -23,14 +52,9 @@ int showMenu() {
     std::cout << "3. Quit\n";
     std::cout << "Enter choice: ";
 
-    std::cin >> choice;
-
-    // If clause to handle invalid input
-    if (std::cin.fail()) {
-        clearInput();
-        return 0;
+    if (!readInt(choice) || choice < 1 || choice > 3) {
+        return 0;   // invalid
     }
-    clearInput();
     return choice;
 }
 
@@ -62,15 +86,80 @@ void clearScreen() {
     std::cout << "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n";
 }
 
-// Place Ships function
-void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::string& playerName) {
+// Random Seed Function
+    // Allows for random placement of ships in a later function
+void seedRandom() {
+    srand(static_cast<unsigned>(time(nullptr)));
+}
+
+// Random Ship Placement function
+    // Randomly places ships
+void placeShipsRandomly(Board& board, std::vector<Ship>& ships,
+    const std::string& playerName, bool showBoard = true) {
     ships.reserve(SHIP_TYPES.size());
 
-    std::cout << "\n=== " << playerName << " - Place your ships ===\n";
+    // Will only show for player, not AI
+    if (showBoard) {
+        std::cout << "\n=== " << playerName << " - Auto-placing ships ===\n";
+    }
 
-    // Iterate through for each ship type once
-    for (size_t i = 0; i < SHIP_TYPES.size(); ++i) {
-        const auto& info = SHIP_TYPES[i];
+    for (const auto& info : SHIP_TYPES) {
+        ships.emplace_back(info.name, info.length);
+        Ship& ship = ships.back();
+
+        bool placed = false;
+        // Safety net
+            // Limits attempts to prevent infinite loop
+        int attempts = 0;
+        const int maxAttempts = 1000;
+
+        while (!placed && attempts < maxAttempts) {
+            int row = rand() % kGridSize;
+            int col = rand() % kGridSize;
+            bool horizontal = (rand() % 2) == 1;
+
+            placed = board.placeShip(ship, row, col, horizontal);
+            attempts++;
+        }
+
+        // Error feedback
+        if (!placed && showBoard) {
+            std::cout << "Failed to place " << info.name << " after many tries.\n";
+        }
+    }
+
+    // Will only show for player, not AI
+    if (showBoard) {
+        std::cout << "Ships placed randomly!\n";
+        board.display(true);
+        waitForEnter();
+    }
+}
+
+// Place Ships function
+    // Gives option to manually or randomly places ships
+void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::string& playerName) {
+    std::cout << "\n=== " << playerName << " - Ship Placement ===\n";
+    std::cout << "1. Place ships manually\n";
+    std::cout << "2. Auto-place ships\n";
+    std::cout << "Choice: ";
+
+    int choice = 1;
+    if (!readInt(choice) || (choice != 1 && choice != 2)) {
+        std::cout << "Invalid choice. Defaulting to manual.\n";
+        choice = 1;
+    }
+
+    // Random placement
+    if (choice == 2) {
+        placeShipsRandomly(board, ships, playerName);
+        return;
+    }
+
+    // Manual placement
+    ships.reserve(SHIP_TYPES.size());
+
+    for (const auto& info : SHIP_TYPES) {
         ships.emplace_back(info.name, info.length);
 
         bool placed = false;
@@ -78,35 +167,33 @@ void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::stri
             board.display(true);
 
             std::cout << "\nPlacing " << info.name << " (length " << info.length << ")\n";
+            int row, col, horiz;
+            
             std::cout << "Enter start row (0-9): ";
-            int row;
-            std::cin >> row;
+            if (!readInt(row) || row < 0 || row > 9) {
+                std::cout << "Invalid row. Try again.\n";
+                continue;
+            }
 
             std::cout << "Enter start col (0-9): ";
-            int col;
-            std::cin >> col;
+            if (!readInt(col) || col < 0 || col > 9) {
+                std::cout << "Invalid column. Try again.\n";
+                continue;
+            }
 
-            // Option for horizontal or vertical placement
             std::cout << "Horizontal? (1 = yes, 0 = no): ";
-            int horiz;
-            std::cin >> horiz;
-
-            clearInput();
-
-            // Safety net
-            if (std::cin.fail() || row < 0 || row > 9 || col < 0 || col > 9) {
-                std::cout << "Invalid input. Try again.\n";
-                clearInput();
+            if (!readInt(horiz) || (horiz != 0 && horiz != 1)) {
+                std::cout << "Invalid orientation. Try again.\n";
                 continue;
             }
 
             placed = board.placeShip(ships.back(), row, col, horiz == 1);
-            // Invalid placement error check
             if (!placed) {
-                std::cout << "Cannot place there (out of bounds or overlap). Try again.\n";
+                std::cout << "Cannot place there. Try again.\n";
             }
         }
     }
+
     std::cout << "\n" << playerName << " ships placed!\n";
     board.display(true);
     waitForEnter();
@@ -126,21 +213,19 @@ bool takeTurn(Board& enemyBoard, const std::string& playerName) {
     // Input target coordinates
     while (!validShot) {
         std::cout << "\nEnter row to shoot (0-9): ";
-        std::cin >> row;
-        std::cout << "Enter col to shoot (0-9): ";
-        std::cin >> col;
-        clearInput();
+        if (!readInt(row) || row < 0 || row > 9) {
+            std::cout << "Invalid row. Try again.\n";
+            continue;
+        }
 
-        // Safety net
-        if (std::cin.fail() || row < 0 || row > 9 || col < 0 || col > 9) {
-            std::cout << "Invalid coordinates. Try again.\n";
-            clearInput();
+        std::cout << "Enter col to shoot (0-9): ";
+        if (!readInt(col) || col < 0 || col > 9) {
+            std::cout << "Invalid column. Try again.\n";
             continue;
         }
 
         std::string result = enemyBoard.receiveShot(row, col);
 
-        // Check to see if coordinates have been targeted already or outside of bounds
         if (result == "invalid") {
             std::cout << "Already shot there or invalid. Try again.\n";
         }
@@ -159,11 +244,133 @@ bool takeTurn(Board& enemyBoard, const std::string& playerName) {
     return enemyBoard.allShipsSunk();
 }
 
+// AI random shot helper function
+    // Allows the AI to select random valid cell to shoot
+std::pair<int, int> aiChooseShot(const Board& enemyBoard) {
+    int row, col;
+    bool valid = false;
+
+    while (!valid) {
+        row = rand() % kGridSize;
+        col = rand() % kGridSize;
+
+        // Check to see if cell was shot
+            // This will actually be checked in the Player versus Computer function
+        valid = true;
+    }
+
+    return { row, col };
+}
+
 // Play versus Computer function
-    // Placeholder
+    // Singleplayer against AI mode
 void playVsComputer() {
-    std::cout << "\nStarting game vs Computer...\n";
-    std::cout << "(Game loop not implemented yet)\n";
+    Board playerBoard, aiBoard;
+    std::vector<Ship> playerShips, aiShips;
+
+    // Player places ships
+    clearScreen();
+    placeShipsForPlayer(playerBoard, playerShips, "Player");
+
+    // AI places ships randomly without showing player
+    placeShipsRandomly(aiBoard, aiShips, "Computer", false);
+
+    bool playerTurn = true;
+    bool gameOver = false;
+
+    while (!gameOver) {
+        if (playerTurn) {
+            // Player's turn
+            clearScreen();
+            std::cout << "=== Your turn ===\n";
+            std::cout << "Enemy board:\n";
+            aiBoard.display(false);
+
+            int row, col;
+            bool validShot = false;
+
+            while (!validShot) {
+                std::cout << "\nEnter row to shoot (0-9): ";
+                if (!readInt(row) || row < 0 || row > 9) {
+                    std::cout << "Invalid row. Try again.\n";
+                    continue;
+                }
+
+                std::cout << "Enter col to shoot (0-9): ";
+                if (!readInt(col) || col < 0 || col > 9) {
+                    std::cout << "Invalid column. Try again.\n";
+                    continue;
+                }
+
+                std::string result = aiBoard.receiveShot(row, col);
+
+                if (result == "invalid") {
+                    std::cout << "Already shot there or invalid. Try again.\n";
+                }
+                else {
+                    validShot = true;
+                    std::cout << "Result: " << result << "!\n";
+                    aiBoard.display(false);
+
+                    if (result == "sunk") {
+                        std::cout << "You sunk a ship!\n";
+                    }
+                }
+            }
+
+            if (!gameOver) {
+                waitForEnter("Press Enter for Computer's turn...");
+            }
+        }
+        else {
+            // AI's turn
+            clearScreen();
+            std::cout << "=== Computer's turn ===\n";
+
+            bool validShot = false;
+            int row, col;
+            std::string result;
+
+            while (!validShot) {
+                row = rand() % kGridSize;
+                col = rand() % kGridSize;
+                result = playerBoard.receiveShot(row, col);
+
+                if (result != "invalid") {
+                    validShot = true;
+                }
+            }
+
+            std::cout << "Computer shoots at (" << row << ", " << col << ")\n";
+            std::cout << "Result: " << result << "!\n";
+            // Show player's board with the new hit/miss
+            playerBoard.display(true);
+
+            if (result == "sunk") {
+                std::cout << "Computer sunk one of your ships!\n";
+            }
+
+            if (playerBoard.allShipsSunk()) {
+                std::cout << "\n*** Computer wins! ***\n";
+                gameOver = true;
+            }
+
+            if (!gameOver) {
+                waitForEnter("Press Enter for your turn...");
+            }
+        }
+
+        playerTurn = !playerTurn;
+    }
+
+    // Show final boards
+    std::cout << "\nFinal boards:\n";
+    std::cout << "Your board:\n";
+    playerBoard.display(true);
+    std::cout << "\nComputer's board:\n";
+    aiBoard.display(true);
+
+    waitForEnter("\nPress Enter to return to menu...");
 }
 
 // Play Two-Player function (hot-seat)
@@ -212,6 +419,12 @@ void playTwoPlayer() {
 
 int main()
 {
+    // Try/catch
+    std::cin.exceptions(std::ios_base::failbit);
+
+    // Generate random seed for auto ship placement
+    seedRandom();
+
     bool running = true;
 
     while (running) {
