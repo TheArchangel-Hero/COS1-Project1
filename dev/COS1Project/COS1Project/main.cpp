@@ -4,6 +4,7 @@
 #include "Ship.h"
 #include <vector>
 #include <string>
+#include <random>
 
 // Clear Input function
     // To ensure leftover input doesn't carry over
@@ -62,15 +63,68 @@ void clearScreen() {
     std::cout << "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n";
 }
 
-// Place Ships function
-void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::string& playerName) {
+// Random Seed Function
+    // Allows for random placement of ships in a later function
+void seedRandom() {
+    srand(static_cast<unsigned>(time(nullptr)));
+}
+
+// Random Ship Placement function
+    // Randomly places ships
+void placeShipsRandomly(Board& board, std::vector<Ship>& ships, const std::string& playerName) {
     ships.reserve(SHIP_TYPES.size());
 
-    std::cout << "\n=== " << playerName << " - Place your ships ===\n";
+    std::cout << "\n=== " << playerName << " - Auto-placing ships ===\n";
 
-    // Iterate through for each ship type once
-    for (size_t i = 0; i < SHIP_TYPES.size(); ++i) {
-        const auto& info = SHIP_TYPES[i];
+    for (const auto& info : SHIP_TYPES) {
+        ships.emplace_back(info.name, info.length);
+        Ship& ship = ships.back();
+
+        bool placed = false;
+        int attempts = 0;
+        const int maxAttempts = 1000;
+
+        while (!placed && attempts < maxAttempts) {
+            int row = rand() % kGridSize;
+            int col = rand() % kGridSize;
+            bool horizontal = (rand() % 2) == 1;
+
+            placed = board.placeShip(ship, row, col, horizontal);
+            attempts++;
+        }
+
+        if (!placed) {
+            std::cout << "Failed to place " << info.name << " after many tries.\n";
+        }
+    }
+
+    std::cout << "Ships placed randomly!\n";
+    board.display(true);
+    waitForEnter();
+}
+
+// Place Ships function
+    // Gives option to manually or randomly places ships
+void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::string& playerName) {
+    std::cout << "\n=== " << playerName << " - Ship Placement ===\n";
+    std::cout << "1. Place ships manually\n";
+    std::cout << "2. Auto-place ships\n";
+    std::cout << "Choice: ";
+
+    int choice;
+    std::cin >> choice;
+    clearInput();
+
+    // Random placement
+    if (choice == 2) {
+        placeShipsRandomly(board, ships, playerName);
+        return;
+    }
+
+    // Manual placement
+    ships.reserve(SHIP_TYPES.size());
+
+    for (const auto& info : SHIP_TYPES) {
         ships.emplace_back(info.name, info.length);
 
         bool placed = false;
@@ -86,7 +140,6 @@ void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::stri
             int col;
             std::cin >> col;
 
-            // Option for horizontal or vertical placement
             std::cout << "Horizontal? (1 = yes, 0 = no): ";
             int horiz;
             std::cin >> horiz;
@@ -100,13 +153,14 @@ void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::stri
                 continue;
             }
 
+            // Error feedback
             placed = board.placeShip(ships.back(), row, col, horiz == 1);
-            // Invalid placement error check
             if (!placed) {
                 std::cout << "Cannot place there (out of bounds or overlap). Try again.\n";
             }
         }
     }
+
     std::cout << "\n" << playerName << " ships placed!\n";
     board.display(true);
     waitForEnter();
