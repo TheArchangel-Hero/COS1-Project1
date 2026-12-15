@@ -26,12 +26,16 @@ int showMenu() {
 
     std::cin >> choice;
 
-    // If clause to handle invalid input
-    if (std::cin.fail()) {
-        clearInput();
-        return 0;
+    // Try/catch
+    try {
+        std::cin >> choice;
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
-    clearInput();
+    catch (const std::ios_base::failure&) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        choice = 0;
+    }
     return choice;
 }
 
@@ -121,9 +125,17 @@ void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::stri
     std::cout << "2. Auto-place ships\n";
     std::cout << "Choice: ";
 
-    int choice;
-    std::cin >> choice;
-    clearInput();
+    int choice = 1;
+    // Try/catch
+    try {
+        std::cin >> choice;
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+    catch (const std::ios_base::failure&) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        choice = 1;
+    }
 
     // Random placement
     if (choice == 2) {
@@ -142,31 +154,32 @@ void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::stri
             board.display(true);
 
             std::cout << "\nPlacing " << info.name << " (length " << info.length << ")\n";
-            std::cout << "Enter start row (0-9): ";
-            int row;
-            std::cin >> row;
+            int row, col, horiz;
+            
+            // Try/catch
+            try {
+                std::cout << "Enter start row (0-9): ";
+                std::cin >> row;
+                std::cout << "Enter start col (0-9): ";
+                std::cin >> col;
+                std::cout << "Horizontal? (1 = yes, 0 = no): ";
+                std::cin >> horiz;
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-            std::cout << "Enter start col (0-9): ";
-            int col;
-            std::cin >> col;
+                if (row < 0 || row > 9 || col < 0 || col > 9) {
+                    std::cout << "Coordinates out of range. Try again.\n";
+                    continue;
+                }
 
-            std::cout << "Horizontal? (1 = yes, 0 = no): ";
-            int horiz;
-            std::cin >> horiz;
-
-            clearInput();
-
-            // Safety net
-            if (std::cin.fail() || row < 0 || row > 9 || col < 0 || col > 9) {
-                std::cout << "Invalid input. Try again.\n";
-                clearInput();
-                continue;
+                placed = board.placeShip(ships.back(), row, col, horiz == 1);
+                if (!placed) {
+                    std::cout << "Cannot place there. Try again.\n";
+                }
             }
-
-            // Error feedback
-            placed = board.placeShip(ships.back(), row, col, horiz == 1);
-            if (!placed) {
-                std::cout << "Cannot place there (out of bounds or overlap). Try again.\n";
+            catch (const std::ios_base::failure&) {
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::cout << "Invalid input. Try again.\n";
             }
         }
     }
@@ -189,33 +202,40 @@ bool takeTurn(Board& enemyBoard, const std::string& playerName) {
 
     // Input target coordinates
     while (!validShot) {
-        std::cout << "\nEnter row to shoot (0-9): ";
-        std::cin >> row;
-        std::cout << "Enter col to shoot (0-9): ";
-        std::cin >> col;
-        clearInput();
+        // Try/catch
+        try {
+            std::cout << "\nEnter row to shoot (0-9): ";
+            std::cin >> row;
+            std::cout << "Enter col to shoot (0-9): ";
+            std::cin >> col;
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-        // Safety net
-        if (std::cin.fail() || row < 0 || row > 9 || col < 0 || col > 9) {
-            std::cout << "Invalid coordinates. Try again.\n";
-            clearInput();
-            continue;
-        }
-
-        std::string result = enemyBoard.receiveShot(row, col);
-
-        // Check to see if coordinates have been targeted already or outside of bounds
-        if (result == "invalid") {
-            std::cout << "Already shot there or invalid. Try again.\n";
-        }
-        else {
-            validShot = true;
-            std::cout << "Result: " << result << "!\n";
-            enemyBoard.display(false);
-
-            if (result == "sunk") {
-                std::cout << "You sunk a ship!\n";
+            // Safety net
+            if (row < 0 || row > 9 || col < 0 || col > 9) {
+                std::cout << "Invalid coordinates. Try again.\n";
+                continue;
             }
+
+            std::string result = enemyBoard.receiveShot(row, col);
+
+            // Check to see if coordinates have been targeted already or outside of bounds
+            if (result == "invalid") {
+                std::cout << "Already shot there or invalid. Try again.\n";
+            }
+            else {
+                validShot = true;
+                std::cout << "Result: " << result << "!\n";
+                enemyBoard.display(false);
+
+                if (result == "sunk") {
+                    std::cout << "You sunk a ship!\n";
+                }
+            }
+        }
+        catch (const std::ios_base::failure&) {
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cout << "Invalid coordinates. Try again.\n";
         }
     }
 
@@ -269,36 +289,38 @@ void playVsComputer() {
             bool validShot = false;
 
             while (!validShot) {
-                std::cout << "\nEnter row to shoot (0-9): ";
-                std::cin >> row;
-                std::cout << "Enter col to shoot (0-9): ";
-                std::cin >> col;
-                clearInput();
+                // Try/catch
+                try {
+                    std::cout << "\nEnter row (0-9): ";
+                    std::cin >> row;
+                    std::cout << "Enter col (0-9): ";
+                    std::cin >> col;
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-                if (std::cin.fail() || row < 0 || row > 9 || col < 0 || col > 9) {
-                    std::cout << "Invalid coordinates. Try again.\n";
-                    clearInput();
-                    continue;
-                }
-
-                std::string result = aiBoard.receiveShot(row, col);
-
-                if (result == "invalid") {
-                    std::cout << "Already shot there. Try again.\n";
-                }
-                else {
-                    validShot = true;
-                    std::cout << "Result: " << result << "!\n";
-                    aiBoard.display(false);
-
-                    if (result == "sunk") {
-                        std::cout << "You sunk a ship!\n";
+                    if (row < 0 || row > 9 || col < 0 || col > 9) {
+                        std::cout << "Out of range. Try again.\n";
+                        continue;
                     }
 
-                    if (aiBoard.allShipsSunk()) {
-                        std::cout << "\n*** You win! ***\n";
-                        gameOver = true;
+                    std::string result = aiBoard.receiveShot(row, col);
+
+                    if (result == "invalid") {
+                        std::cout << "Already shot there. Try again.\n";
                     }
+                    else {
+                        validShot = true;
+                        std::cout << "Result: " << result << "!\n";
+                        aiBoard.display(false);
+                        if (result == "sunk") std::cout << "You sunk a ship!\n";
+                        if (aiBoard.allShipsSunk()) {
+                            gameOver = true;
+                        }
+                    }
+                }
+                catch (const std::ios_base::failure&) {
+                    std::cin.clear();
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    std::cout << "Invalid input. Try again.\n";
                 }
             }
 
@@ -403,6 +425,12 @@ void playTwoPlayer() {
 
 int main()
 {
+    // Try/catch
+    std::cin.exceptions(std::ios_base::failbit);
+
+    // Generate random seed for auto ship placement
+    seedRandom();
+
     bool running = true;
 
     while (running) {
