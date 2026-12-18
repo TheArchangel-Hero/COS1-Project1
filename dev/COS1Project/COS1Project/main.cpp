@@ -318,6 +318,13 @@ void playVsComputer() {
                 }
             }
 
+            // Vicotry condition
+                // Checks if the player sunk the AI's ships
+            if (aiBoard.allShipsSunk()) {
+                std::cout << "\n*** You win! ***\n";
+                gameOver = true;
+            }
+
             if (!gameOver) {
                 waitForEnter("Press Enter for Computer's turn...");
             }
@@ -350,6 +357,8 @@ void playVsComputer() {
                 std::cout << "Computer sunk one of your ships!\n";
             }
 
+            // Defeat condition
+                // Checks if the AI sunk all the player's ships
             if (playerBoard.allShipsSunk()) {
                 std::cout << "\n*** Computer wins! ***\n";
                 gameOver = true;
