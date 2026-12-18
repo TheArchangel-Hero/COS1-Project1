@@ -17,26 +17,26 @@ void clearInput() {
 // Read Integer function
     // Forces inputs to be exactly integers, as opposed to dropping trailing characters
 bool readInt(int& value) {
-    try {
-        std::cin >> value;
-
-        // Look at the next character
-        char next = std::cin.peek();
-
-        // Returns true only if the next character is newline
-        if (next == '\n') {
-            std::cin.ignore();
-            return true;
-        }
-
-        // Returns false if extra characters are present in input
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::string line;
+    if (!std::getline(std::cin, line)) {
+        // Safety net
         return false;
     }
-    catch (const std::ios_base::failure&) {
-        // Non-numeric input
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+    try {
+        size_t pos = 0;
+        value = std::stoi(line, &pos);
+        // Entire line must be a valid integer
+            // Ensures trailing characters are invalid
+        if (pos != line.size()) {
+            return false;
+        }
+        return true;
+    }
+    catch (const std::invalid_argument&) {
+        return false;
+    }
+    catch (const std::out_of_range&) {
         return false;
     }
 }
@@ -76,7 +76,8 @@ const std::vector<ShipInfo> SHIP_TYPES = {
     // Waits on an enter input so each player can keep their boards hidden
 void waitForEnter(const std::string& message = "Press Enter to continue...") {
     std::cout << message;
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::string dummy;
+    std::getline(std::cin, dummy);
 }
 
 // Clear Screen function
@@ -142,12 +143,14 @@ void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::stri
     std::cout << "\n=== " << playerName << " - Ship Placement ===\n";
     std::cout << "1. Place ships manually\n";
     std::cout << "2. Auto-place ships\n";
-    std::cout << "Choice: ";
 
-    int choice = 1;
-    if (!readInt(choice) || (choice != 1 && choice != 2)) {
-        std::cout << "Invalid choice. Defaulting to manual.\n";
-        choice = 1;
+    int choice = 0;
+    while (true) {
+        std::cout << "Choice: ";
+        if (readInt(choice) && (choice == 1 || choice == 2)) {
+            break;
+        }
+        std::cout << "Invalid choice. Please enter 1 or 2.\n";
     }
 
     // Random placement
@@ -428,9 +431,6 @@ void playTwoPlayer() {
 
 int main()
 {
-    // Try/catch
-    std::cin.exceptions(std::ios_base::failbit);
-
     // Generate random seed for auto ship placement
     seedRandom();
 
