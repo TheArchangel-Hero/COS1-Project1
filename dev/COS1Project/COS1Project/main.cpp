@@ -6,6 +6,7 @@
 #include <string>
 #include <random>
 #include <sstream>
+#include "AI.h"
 
 // Clear Input function
     // To ensure leftover input doesn't carry over
@@ -266,16 +267,37 @@ std::pair<int, int> aiChooseShot(const Board& enemyBoard) {
 }
 
 // Play versus Computer function
-    // Singleplayer against AI mode
+    // Single-player mode against the AI
 void playVsComputer() {
     Board playerBoard, aiBoard;
     std::vector<Ship> playerShips, aiShips;
+
+    // Choose difficulty
+    Difficulty diff = Difficulty::Easy;
+    std::cout << "\n=== Difficulty ===\n";
+    std::cout << "1. Easy   (random)\n";
+    std::cout << "2. Medium (hunt after hit)\n";
+    std::cout << "3. Hard   (parity + smart hunt)\n";
+
+    int diffChoice = 0;
+    while (true) {
+        std::cout << "Choice: ";
+        if (readInt(diffChoice) && diffChoice >= 1 && diffChoice <= 3) {
+            break;
+        }
+        std::cout << "Invalid choice. Enter 1, 2, or 3.\n";
+    }
+    if (diffChoice == 2) diff = Difficulty::Medium;
+    else if (diffChoice == 3) diff = Difficulty::Hard;
+
+    // Create the AI with the selected difficulty
+    AI ai(diff);
 
     // Player places ships
     clearScreen();
     placeShipsForPlayer(playerBoard, playerShips, "Player");
 
-    // AI places ships randomly without showing player
+    // AI places ships randomly without showing the player
     placeShipsRandomly(aiBoard, aiShips, "Computer", false);
 
     bool playerTurn = true;
@@ -292,6 +314,7 @@ void playVsComputer() {
             int row, col;
             bool validShot = false;
 
+            // Keep asking until a valid shot is entered
             while (!validShot) {
                 std::cout << "\nEnter row to shoot (0-9): ";
                 if (!readInt(row) || row < 0 || row > 9) {
@@ -321,8 +344,7 @@ void playVsComputer() {
                 }
             }
 
-            // Vicotry condition
-                // Checks if the player sunk the AI's ships
+            // Check if the player just won
             if (aiBoard.allShipsSunk()) {
                 std::cout << "\n*** You win! ***\n";
                 gameOver = true;
@@ -337,31 +359,21 @@ void playVsComputer() {
             clearScreen();
             std::cout << "=== Computer's turn ===\n";
 
-            bool validShot = false;
-            int row, col;
-            std::string result;
-
-            while (!validShot) {
-                row = rand() % kGridSize;
-                col = rand() % kGridSize;
-                result = playerBoard.receiveShot(row, col);
-
-                if (result != "invalid") {
-                    validShot = true;
-                }
-            }
+            // Ask the AI for its next shot and fire it
+            auto [row, col] = ai.getNextShot();
+            std::string result = playerBoard.receiveShot(row, col);
+            ai.recordResult(row, col, result);
 
             std::cout << "Computer shoots at (" << row << ", " << col << ")\n";
             std::cout << "Result: " << result << "!\n";
-            // Show player's board with the new hit/miss
+            // Show the player's board with the new hit or miss
             playerBoard.display(true);
 
             if (result == "sunk") {
                 std::cout << "Computer sunk one of your ships!\n";
             }
 
-            // Defeat condition
-                // Checks if the AI sunk all the player's ships
+            // Check if the computer just won
             if (playerBoard.allShipsSunk()) {
                 std::cout << "\n*** Computer wins! ***\n";
                 gameOver = true;
