@@ -55,4 +55,10 @@ Each week I will summarize my milestone activity and progress by writing a stand
 
 ### Week 4
 
-My final stand up...
+⚙️ Overview - I fixed an issue where the player could not when against the AI during Player versus Computer mode, as I had initially skipped a necessary check. I updated input validation, this time to use getline and stoi instead of cin.clear() etc. within thr try/catch method. I also added an AI class and implemented difficulties for Player versus Computer.
+<br>
+🌵 Challenges - Getting the AI to properly hunt as well as use a search method for Medium and Hard difficulties required a few iterations until it worked properly. Even once working, I found and resolved a problem where the AI would stop hunting and return to random or parity targeting if adjacent ships were hit consecutively.
+<br>
+🏆 Accomplishments - The game is now fully functioning for both Player versus Computer and Player versus Player modes, and even includes difficulty options for the versus Computer mode.
+<br>
+🔮 Next Steps - I need to save the completed project and add it to a portfolio.
