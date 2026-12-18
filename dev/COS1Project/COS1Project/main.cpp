@@ -6,6 +6,7 @@
 #include <string>
 #include <random>
 #include <sstream>
+#include "AI.h"
 
 // Clear Input function
     // To ensure leftover input doesn't carry over
@@ -17,26 +18,26 @@ void clearInput() {
 // Read Integer function
     // Forces inputs to be exactly integers, as opposed to dropping trailing characters
 bool readInt(int& value) {
-    try {
-        std::cin >> value;
-
-        // Look at the next character
-        char next = std::cin.peek();
-
-        // Returns true only if the next character is newline
-        if (next == '\n') {
-            std::cin.ignore();
-            return true;
-        }
-
-        // Returns false if extra characters are present in input
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::string line;
+    if (!std::getline(std::cin, line)) {
+        // Safety net
         return false;
     }
-    catch (const std::ios_base::failure&) {
-        // Non-numeric input
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+    try {
+        size_t pos = 0;
+        value = std::stoi(line, &pos);
+        // Entire line must be a valid integer
+            // Ensures trailing characters are invalid
+        if (pos != line.size()) {
+            return false;
+        }
+        return true;
+    }
+    catch (const std::invalid_argument&) {
+        return false;
+    }
+    catch (const std::out_of_range&) {
         return false;
     }
 }
@@ -76,7 +77,8 @@ const std::vector<ShipInfo> SHIP_TYPES = {
     // Waits on an enter input so each player can keep their boards hidden
 void waitForEnter(const std::string& message = "Press Enter to continue...") {
     std::cout << message;
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::string dummy;
+    std::getline(std::cin, dummy);
 }
 
 // Clear Screen function
@@ -142,12 +144,14 @@ void placeShipsForPlayer(Board& board, std::vector<Ship>& ships, const std::stri
     std::cout << "\n=== " << playerName << " - Ship Placement ===\n";
     std::cout << "1. Place ships manually\n";
     std::cout << "2. Auto-place ships\n";
-    std::cout << "Choice: ";
 
-    int choice = 1;
-    if (!readInt(choice) || (choice != 1 && choice != 2)) {
-        std::cout << "Invalid choice. Defaulting to manual.\n";
-        choice = 1;
+    int choice = 0;
+    while (true) {
+        std::cout << "Choice: ";
+        if (readInt(choice) && (choice == 1 || choice == 2)) {
+            break;
+        }
+        std::cout << "Invalid choice. Please enter 1 or 2.\n";
     }
 
     // Random placement
@@ -263,16 +267,37 @@ std::pair<int, int> aiChooseShot(const Board& enemyBoard) {
 }
 
 // Play versus Computer function
-    // Singleplayer against AI mode
+    // Single-player mode against the AI
 void playVsComputer() {
     Board playerBoard, aiBoard;
     std::vector<Ship> playerShips, aiShips;
+
+    // Choose difficulty
+    Difficulty diff = Difficulty::Easy;
+    std::cout << "\n=== Difficulty ===\n";
+    std::cout << "1. Easy   (random)\n";
+    std::cout << "2. Medium (hunt after hit)\n";
+    std::cout << "3. Hard   (parity + smart hunt)\n";
+
+    int diffChoice = 0;
+    while (true) {
+        std::cout << "Choice: ";
+        if (readInt(diffChoice) && diffChoice >= 1 && diffChoice <= 3) {
+            break;
+        }
+        std::cout << "Invalid choice. Enter 1, 2, or 3.\n";
+    }
+    if (diffChoice == 2) diff = Difficulty::Medium;
+    else if (diffChoice == 3) diff = Difficulty::Hard;
+
+    // Create the AI with the selected difficulty
+    AI ai(diff);
 
     // Player places ships
     clearScreen();
     placeShipsForPlayer(playerBoard, playerShips, "Player");
 
-    // AI places ships randomly without showing player
+    // AI places ships randomly without showing the player
     placeShipsRandomly(aiBoard, aiShips, "Computer", false);
 
     bool playerTurn = true;
@@ -289,6 +314,7 @@ void playVsComputer() {
             int row, col;
             bool validShot = false;
 
+            // Keep asking until a valid shot is entered
             while (!validShot) {
                 std::cout << "\nEnter row to shoot (0-9): ";
                 if (!readInt(row) || row < 0 || row > 9) {
@@ -318,6 +344,12 @@ void playVsComputer() {
                 }
             }
 
+            // Check if the player just won
+            if (aiBoard.allShipsSunk()) {
+                std::cout << "\n*** You win! ***\n";
+                gameOver = true;
+            }
+
             if (!gameOver) {
                 waitForEnter("Press Enter for Computer's turn...");
             }
@@ -327,29 +359,21 @@ void playVsComputer() {
             clearScreen();
             std::cout << "=== Computer's turn ===\n";
 
-            bool validShot = false;
-            int row, col;
-            std::string result;
-
-            while (!validShot) {
-                row = rand() % kGridSize;
-                col = rand() % kGridSize;
-                result = playerBoard.receiveShot(row, col);
-
-                if (result != "invalid") {
-                    validShot = true;
-                }
-            }
+            // Ask the AI for its next shot and fire it
+            auto [row, col] = ai.getNextShot();
+            std::string result = playerBoard.receiveShot(row, col);
+            ai.recordResult(row, col, result);
 
             std::cout << "Computer shoots at (" << row << ", " << col << ")\n";
             std::cout << "Result: " << result << "!\n";
-            // Show player's board with the new hit/miss
+            // Show the player's board with the new hit or miss
             playerBoard.display(true);
 
             if (result == "sunk") {
                 std::cout << "Computer sunk one of your ships!\n";
             }
 
+            // Check if the computer just won
             if (playerBoard.allShipsSunk()) {
                 std::cout << "\n*** Computer wins! ***\n";
                 gameOver = true;
@@ -419,9 +443,6 @@ void playTwoPlayer() {
 
 int main()
 {
-    // Try/catch
-    std::cin.exceptions(std::ios_base::failbit);
-
     // Generate random seed for auto ship placement
     seedRandom();
 
